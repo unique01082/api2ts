@@ -6,6 +6,7 @@ const path = require('path');
 const ts = require('typescript');
 
 const { generateService, getSchema } = require('../dist/index');
+const { getGenInfo } = require('../dist/serviceGenerator');
 
 const listen = (server) =>
   new Promise((resolve) => {
@@ -292,6 +293,158 @@ const testIncompleteMockSchemaDoesNotCrash = async () => {
   }
 };
 
+const testRegenerationCleansStaleFiles = async () => {
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'api2ts-clean-'));
+  const schemaPath = path.join(__dirname, 'example-files/swagger-empty.json');
+  const apiPath = path.join(outputRoot, 'api');
+
+  try {
+    fs.mkdirSync(path.join(apiPath, 'stale/nested'), { recursive: true });
+    fs.mkdirSync(path.join(apiPath, 'old_deperated'));
+    ['stale.ts', 'stale/nested/a.ts', 'old_deperated/keep.ts', '.keep'].forEach((file) =>
+      fs.writeFileSync(path.join(apiPath, file), ''),
+    );
+    fs.writeFileSync(path.join(outputRoot, 'sibling.ts'), '');
+
+    await generateService({ schemaPath, serversPath: outputRoot });
+
+    assert.ok(!fs.existsSync(path.join(apiPath, 'stale.ts')));
+    assert.ok(!fs.existsSync(path.join(apiPath, 'stale')));
+    assert.ok(fs.existsSync(path.join(apiPath, 'old_deperated/keep.ts')));
+    assert.ok(fs.existsSync(path.join(apiPath, '.keep')));
+    assert.ok(fs.existsSync(path.join(outputRoot, 'sibling.ts')));
+    assert.ok(fs.existsSync(path.join(apiPath, 'typings.d.ts')));
+  } finally {
+    fs.rmSync(outputRoot, { recursive: true, force: true });
+  }
+};
+
+const testGetGenInfoFindsExistingIndex = () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'api2ts-gen-info-'));
+  const appPath = path.join(root, 'services/app');
+
+  try {
+    fs.mkdirSync(appPath, { recursive: true });
+    assert.deepStrictEqual(getGenInfo(false, 'app', root), [false, true]);
+    assert.deepStrictEqual(getGenInfo(true, 'app', root), [true, true]);
+    fs.writeFileSync(path.join(appPath, 'index.ts'), '// API modified time：now\n');
+    assert.deepStrictEqual(getGenInfo(true, 'app', root), [false, false]);
+    fs.writeFileSync(path.join(appPath, 'index.ts'), 'export {};\n');
+    assert.deepStrictEqual(getGenInfo(true, 'app', root), [true, true]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+};
+
+const testMockPlaceholdersAreResolved = async () => {
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'api2ts-placeholders-'));
+  const primitives = require('../dist/openAPIParserMock/primitives').default;
+  const properties = {};
+  Object.keys(primitives).forEach((key, index) => {
+    properties[`field${index}`] = { type: 'string', example: primitives[key] };
+  });
+  const schemaPath = path.join(outputRoot, 'openapi.json');
+  fs.writeFileSync(
+    schemaPath,
+    JSON.stringify({
+      openapi: '3.0.0',
+      info: { title: 'placeholders', version: '1.0.0' },
+      paths: {
+        '/all': {
+          get: {
+            operationId: 'getAll',
+            responses: {
+              200: {
+                description: 'OK',
+                content: { 'application/json': { schema: { type: 'object', properties } } },
+              },
+            },
+          },
+        },
+      },
+    }),
+  );
+
+  try {
+    await generateService({
+      schemaPath,
+      serversPath: path.join(outputRoot, 'services'),
+      mockFolder: path.join(outputRoot, 'mocks'),
+      mockConfig: { msw: true },
+    });
+    const source = fs.readFileSync(path.join(outputRoot, 'mocks/getAll.ts'), 'utf8');
+    const unresolved = Object.values(primitives).filter((value) => source.includes(`'${value}'`));
+    assert.deepStrictEqual(unresolved, []);
+    assert.match(source, /field0: '/);
+  } finally {
+    fs.rmSync(outputRoot, { recursive: true, force: true });
+  }
+};
+
+const testMockExamplesCannotExecuteCode = async () => {
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'api2ts-mock-eval-'));
+  const schemaPath = path.join(outputRoot, 'openapi.json');
+  const attack = 'globalThis.api2tsPwned=1';
+  const examples = {
+    direct: `@string(${attack})`,
+    embedded: `hello @integer(1, ${attack}) world`,
+    template: '@string(`${' + attack + '}`)',
+    unknown: `@nope(${attack})`,
+    string: `@string(${attack})`,
+    nested: `@pick(["@string(${attack}"])`,
+    escaped: `@pick("\\x40string\\x28${attack}\\x29")`,
+    object: { 'joined|2': `x)@string(${attack}, ` },
+    list: [`@string(${attack})`, { deep: `@string(${attack})` }],
+    date: '@date(yyyy-MM-dd)',
+    range: '@integer(5, 5)',
+    picked: "@pick(['only'])",
+  };
+  const properties = {};
+  Object.keys(examples).forEach((key) => {
+    properties[key] = { type: 'string', example: examples[key] };
+  });
+  const operation = (operationId, schema) => ({
+    get: {
+      operationId,
+      responses: { 200: { description: 'OK', content: { 'application/json': { schema } } } },
+    },
+  });
+  fs.writeFileSync(
+    schemaPath,
+    JSON.stringify({
+      openapi: '3.0.0',
+      info: { title: 'mock eval', version: '1.0.0' },
+      paths: {
+        '/flat': operation('getFlat', { type: 'object', properties }),
+        '/nested': operation('getNested', {
+          type: 'object',
+          properties: { data: { type: 'object', properties } },
+        }),
+      },
+    }),
+  );
+
+  try {
+    await generateService({
+      schemaPath,
+      serversPath: path.join(outputRoot, 'services'),
+      mockFolder: path.join(outputRoot, 'mocks'),
+      mockConfig: { msw: true },
+    });
+    assert.strictEqual(globalThis.api2tsPwned, undefined);
+    ['getFlat', 'getNested'].forEach((name) => {
+      const source = fs.readFileSync(path.join(outputRoot, `mocks/${name}.ts`), 'utf8');
+      assert.match(source, /date: ["']\d{4}-\d{2}-\d{2}["']/);
+      assert.match(source, /range: 5,/);
+      assert.match(source, /picked: ["']only["']/);
+      assert.ok(source.includes(`@nope(${attack})`));
+    });
+  } finally {
+    delete globalThis.api2tsPwned;
+    fs.rmSync(outputRoot, { recursive: true, force: true });
+  }
+};
+
 const run = async () => {
   await testAuthorizationHeader();
   await testDeclareTypeIsOptIn();
@@ -301,6 +454,10 @@ const run = async () => {
   await testJsonFormDataBlobIsOptIn();
   await testEmptyRequestBodyContentDoesNotCrash();
   await testIncompleteMockSchemaDoesNotCrash();
+  await testRegenerationCleansStaleFiles();
+  testGetGenInfoFindsExistingIndex();
+  await testMockPlaceholdersAreResolved();
+  await testMockExamplesCannotExecuteCode();
 };
 
 run().catch((error) => {

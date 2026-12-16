@@ -1,4 +1,4 @@
-import Mock from 'mockjs';
+import Mock from './safeMock';
 import fs from 'fs';
 import { prettierFile, writeFile } from './util';
 import { dirname, join } from 'path';
