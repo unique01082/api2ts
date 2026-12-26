@@ -1,7 +1,7 @@
 {
   "name": "@baolq/api2ts",
   "access": "public",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Generate typed TypeScript API clients from OpenAPI 3 and Swagger 2 specifications.",
   "repository": {
     "type": "git",
@@ -22,7 +22,7 @@
     "localConvert4Project": "rm -rf ./test/servers/ ./test/file-servers/ &&  npm run build && cd ./test && node ./test.js && cd .. && rm -rf /Users/fd/wj/psp-web-pro/src/services/wj && mv ./test/servers/api/  /Users/fd/wj/psp-web-pro/src/services/wj",
     "prepublishOnly": "npm run build && np --no-cleanup --yolo --no-publish --any-branch",
     "start": "tsc -w",
-    "test": "rm -rf ./test/servers/ ./test/servers-allof/ ./test/file-servers/ && npm run build && cd ./test && node ./test.js && node ./upstream-compat.test.js && node ./parameter-refs.test.js && cd ..",
+    "test": "rm -rf ./test/servers/ ./test/servers-allof/ ./test/file-servers/ && npm run build && cd ./test && node ./test.js && node ./upstream-compat.test.js && node ./parameter-refs.test.js && node ./security-injection.test.js && cd ..",
     "test:windows": "node -e \"['servers','servers-allof','file-servers'].forEach(d=>require('fs').rmSync('test/'+d,{recursive:true,force:true}))\" && npm run build && cd ./test && ts-node ./test.js --project tsconfig.json && cd .."
   },
   "dependencies": {
