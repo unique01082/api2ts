@@ -109,9 +109,9 @@ export async function {{ api.functionName }}(
   {% endif -%}
 
   {% if api.hasPathVariables or api.hasApiPrefix -%}
-  return request{{ ("<" + api.response.type + ">") | safe if genType === "ts" }}(`{{ api.path | safe }}`, {
+  return request{{ ("<" + api.response.type + ">") | safe if genType === "ts" }}(`{{ api.path | replace("\\", "\\\\") | replace("`", "\\`") | safe }}`, {
   {% else -%}
-  return request{{ ("<" + api.response.type + ">") | safe if genType === "ts" }}('{{ api.path }}', {
+  return request{{ ("<" + api.response.type + ">") | safe if genType === "ts" }}({{ api.path | dump | safe }}, {
   {% endif -%}
     method: '{{ api.method | upper }}',
     {%- if api.hasHeader and api.body.mediaType not in ["multipart/form-data"]%}
