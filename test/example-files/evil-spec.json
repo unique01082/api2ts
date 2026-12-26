@@ -1,0 +1,175 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "evil */ import {x} from 'evil'; /*",
+  "version": "1"
+ },
+ "paths": {
+  "/jsdoc": {
+   "get": {
+    "operationId": "jsdocOp",
+    "summary": "s */ import {x} from \"evil\"; /*",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Pet"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/dq\"+globalThis.P3+\"": {
+   "get": {
+    "operationId": "dq",
+    "summary": "s",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sq'+globalThis.P4+'": {
+   "get": {
+    "operationId": "sq",
+    "summary": "s",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/bt`+globalThis.P5+`": {
+   "get": {
+    "operationId": "bt",
+    "summary": "s",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/tpl'+globalThis.P6+'/{id}": {
+   "get": {
+    "operationId": "tpl",
+    "summary": "s",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/tpl2`;globalThis.P7;`/{id}": {
+   "get": {
+    "operationId": "tpl2",
+    "summary": "s",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Pet": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "x */ } ; (globalThis as any).PWNED=1; interface Evil { /*"
+     }
+    }
+   }
+  }
+ }
+}
