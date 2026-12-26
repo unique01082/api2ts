@@ -191,13 +191,47 @@ export const getSchema = async (schemaPath: string, authorization?: string) => {
   return schema;
 };
 
+/**
+ * Replace local `$ref` entries in path-level and operation-level `parameters`
+ * with the referenced parameter objects, so every later step sees real parameters.
+ */
+const resolveParameterRefs = (openAPI: any) => {
+  const resolve = (item: any) => {
+    const ref = item && typeof item.$ref === 'string' ? item.$ref : '';
+    if (!ref.startsWith('#/')) {
+      return item;
+    }
+    const target = ref
+      .slice(2)
+      .split('/')
+      .map((part: string) => part.replace(/~1/g, '/').replace(/~0/g, '~'))
+      .reduce((node: any, key: string) => (node == null ? undefined : node[key]), openAPI);
+    return target && typeof target === 'object' ? target : item;
+  };
+  Object.values(openAPI.paths || {}).forEach((pathItem: any) => {
+    if (!pathItem || typeof pathItem !== 'object') {
+      return;
+    }
+    if (Array.isArray(pathItem.parameters)) {
+      pathItem.parameters = pathItem.parameters.map(resolve);
+    }
+    ['get', 'put', 'post', 'delete', 'patch'].forEach((method) => {
+      const operation = pathItem[method];
+      if (operation && Array.isArray(operation.parameters)) {
+        operation.parameters = operation.parameters.map(resolve);
+      }
+    });
+  });
+  return openAPI;
+};
+
 const getOpenAPIConfig = async (schemaPath: string, authorization?: string) => {
   const schema = await getSchema(schemaPath, authorization);
   if (!schema) {
     return null;
   }
   const openAPI = await converterSwaggerToOpenApi(schema);
-  return openAPI;
+  return resolveParameterRefs(openAPI);
 };
 
 // Generate service data from appName
