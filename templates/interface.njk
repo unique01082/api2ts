@@ -20,7 +20,7 @@ declare namespace {{ namespace }} {
         {%- endif %}
           {%- for p in prop %}
             {%- if p.desc %}
-              /** {{ p.desc }} */
+              /** {{ p.desc | replace("*/", "*\\/") }} */
             {%- endif %}
             {%- if p["$ref"] and not p.name %}
               // {{ p.$ref }}
